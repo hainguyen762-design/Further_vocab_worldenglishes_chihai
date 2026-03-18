@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chị Hải Quiz - Unit 9: World Englishes</title>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #74c69d;
+            --secondary: #95d5b2;
+            --accent: #ffb4a2;
+            --bg: #f7fff7;
+            --text: #2d6a4f;
+            --wrong: #fec5bb;
+        }
+
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        #quiz-container {
+            background: white;
+            width: 95%;
+            max-width: 750px;
+            padding: 30px;
+            border-radius: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.06);
+            border: 4px solid var(--secondary);
+            text-align: center;
+            position: relative;
+        }
+
+        .header { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 20px; font-size: 1.1rem; }
+
+        #progress-container {
+            width: 100%; height: 12px; background: #e9ecef; border-radius: 10px; margin-bottom: 25px; overflow: hidden;
+        }
+        #progress-bar {
+            height: 100%; width: 100%; background: linear-gradient(90deg, var(--secondary), var(--primary));
+            transition: width 0.1s linear;
+        }
+
+        #question-area { font-size: 1.3rem; font-weight: 600; margin-bottom: 30px; min-height: 100px; line-height: 1.7; padding: 0 15px; }
+        #question-area span { color: #aaa; border-bottom: 3px dashed var(--secondary); padding: 0 10px; }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .option-btn {
+            background: #fff; border: 2px solid #d8f3dc; padding: 18px; border-radius: 18px;
+            font-size: 1.1rem; font-weight: 700; cursor: pointer; transition: 0.3s;
+            font-family: 'Quicksand', sans-serif; color: var(--text);
+        }
+        .option-btn:hover:not(:disabled) { background: #f0fff4; border-color: var(--primary); transform: translateY(-3px); }
+        .option-btn.correct { background-color: var(--secondary) !important; border-color: var(--text) !important; color: white; }
+        .option-btn.wrong { background-color: var(--wrong) !important; border-color: #e56b6f !important; }
+
+        #explanation-box {
+            display: none; background: #fffcf2; border: 2px dashed var(--accent);
+            padding: 20px; border-radius: 20px; margin-top: 25px; text-align: left;
+            animation: fadeIn 0.5s;
+        }
+
+        #next-btn {
+            display: none; margin: 25px auto 0; padding: 16px 60px;
+            background-color: var(--primary); color: white; border: none;
+            border-radius: 18px; font-weight: 700; cursor: pointer; font-size: 1.1rem;
+            box-shadow: 0 4px 15px rgba(116, 198, 157, 0.3);
+        }
+
+        .stats-card { text-align: left; background: #fff; padding: 25px; border-radius: 20px; border: 1px solid #eee; }
+        .review-list { color: #e56b6f; font-weight: 700; padding-left: 20px; line-height: 1.8; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @media (max-width: 500px) { .options-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+<div id="quiz-container">
+    <div id="quiz-ui">
+        <div class="header">
+            <span>✅ <span id="current-count">1</span>/45</span>
+            <span>🔄 Redo: <span id="redo-val">0</span></span>
+        </div>
+        <h2 style="margin-top:0; color: var(--primary)">🌍 Chị Hải Quiz: World Englishes</h2>
+        <div id="progress-container"><div id="progress-bar"></div></div>
+        <div id="question-area">Đang tải câu hỏi...</div>
+        <div class="options-grid" id="options"></div>
+        <div id="feedback-area">
+            <h3 id="hai-msg" style="min-height: 1.2em;"></h3>
+            <div id="explanation-box"></div>
+            <button id="next-btn">Tiếp tục kiến thức mới ➜</button>
+        </div>
+    </div>
+
+    <div id="stats-ui" style="display:none">
+        <h2 style="color: var(--primary); font-size: 2rem;">🌟 Hoàn thành xuất sắc! 🌟</h2>
+        <div class="stats-card" id="stats-content"></div>
+        <button onclick="location.reload()" style="margin-top:25px; padding:15px 40px; border-radius:15px; cursor:pointer; background: var(--secondary); border:none; font-weight:700; font-family: 'Quicksand'; color: white;">Làm lại để nhớ sâu</button>
+    </div>
+</div>
+
+<script>
+    // Dữ liệu 45 từ vựng dựa trên tài liệu 
+    // Các từ đã được chia đúng theo ngữ pháp ví dụ
+    const vocabData = [
+        { word: "access", type: "(n)", mean: "tiếp cận", ex: "Students can gain _______ to the library's online resources.", trans: "Học sinh có thể tiếp cận các nguồn tài nguyên trực tuyến của thư viện.", note: "Cấu trúc: gain/have access to sth." },
+        { word: "additional language", type: "(n)", mean: "ngôn ngữ bổ sung", ex: "Learning an _______ is a great goal for career development.", trans: "Học một ngôn ngữ bổ sung là mục tiêu tuyệt vời.", note: "Ngôn ngữ học thêm ngoài tiếng mẹ đẻ." },
+        { word: "attention", type: "(n)", mean: "sự chú ý", ex: "You should pay _______ to the teacher during the lesson.", trans: "Em nên tập trung chú ý vào giáo viên.", note: "Cấu trúc: pay attention to." },
+        { word: "barrier", type: "(n)", mean: "rào cản", ex: "Language can be a _______ to effective communication.", trans: "Ngôn ngữ có thể là rào cản đối với việc giao tiếp.", note: "Vật cản trở sự tiến triển." },
+        { word: "career opportunities", type: "(n)", mean: "cơ hội nghề nghiệp", ex: "English opens many _______ for young people today.", trans: "Tiếng Anh mở ra nhiều cơ hội nghề nghiệp.", note: "Cơ hội thăng tiến trong công việc." },
+        { word: "citizen", type: "(n)", mean: "công dân", ex: "He is a _______ of the host nation and has full voting rights.", trans: "Anh ấy là công dân của quốc gia sở tại.", note: "Người dân của một nước." },
+        { word: "come across", type: "(v)", mean: "tình cờ gặp", ex: "I _______ a new word in the book while reading.", trans: "Tôi tình cờ bắt gặp một từ mới trong cuốn sách.", note: "Gặp hoặc thấy cái gì đó tình cờ." },
+        { word: "common", type: "(adj)", mean: "chung / công cộng", ex: "The park is a _______ area for everyone in the neighborhood.", trans: "Công viên là khu vực chung cho mọi người.", note: "Dùng chung cho nhiều người." },
+        { word: "complicated", type: "(adj)", mean: "phức tạp", ex: "English grammar can be _______ if you don't practice.", trans: "Ngữ pháp tiếng Anh có thể trở nên phức tạp.", note: "Khó hiểu, nhiều chi tiết." },
+        { word: "compulsory", type: "(adj)", mean: "bắt buộc", ex: "Uniforms are _______ on Mondays at our school.", trans: "Đồng phục là bắt buộc vào thứ Hai.", note: "Đồng nghĩa: mandatory." },
+        { word: "conduct", type: "(v)", mean: "tiến hành", ex: "Scientists often _______ research to find new medicines.", trans: "Các nhà khoa học tiến hành nghiên cứu.", note: "Đồng nghĩa: carry out." },
+        { word: "confident", type: "(adj)", mean: "tự tin", ex: "Practice makes you more _______ when speaking English.", trans: "Luyện tập giúp em tự tin hơn.", note: "Tin tưởng vào bản thân." },
+        { word: "conveying emotion", type: "(v-ing)", mean: "truyền tải cảm xúc", ex: "Music is a way of _______ to the audience.", trans: "Âm nhạc là một cách truyền tải cảm xúc.", note: "Dùng dạng V-ing sau 'of'." },
+        { word: "decrease", type: "(v)", mean: "giảm xuống", ex: "We need to _______ the number of errors in the test.", trans: "Chúng ta cần giảm số lượng lỗi.", note: "Làm ít đi về số lượng." },
+        { word: "embracing", type: "(v-ing)", mean: "đón nhận", ex: "We are _______ the cultural diversity in our city.", trans: "Chúng tôi đang đón nhận sự đa dạng văn hóa.", note: "Thì hiện tại tiếp diễn." },
+        { word: "encouraged", type: "(v-ed)", mean: "khuyến khích", ex: "Students are _______ to ask questions in the seminar.", trans: "Học sinh được khuyến khích đặt câu hỏi.", note: "Thể bị động (be encouraged to)." },
+        { word: "express", type: "(v)", mean: "bày tỏ / diễn đạt", ex: "Use English to _______ your ideas and feelings.", trans: "Dùng tiếng Anh để bày tỏ ý tưởng của em.", note: "Nói ra suy nghĩ của mình." },
+        { word: "fluent", type: "(adj)", mean: "trôi chảy", ex: "She is _______ in two languages: English and French.", trans: "Cô ấy nói trôi chảy hai thứ tiếng.", note: "Sử dụng ngôn ngữ mượt mà." },
+        { word: "foundation", type: "(n)", mean: "nền tảng", ex: "Vocabulary is the _______ of a language learning process.", trans: "Từ vựng là nền tảng của ngôn ngữ.", note: "Phần cốt lõi, cơ bản." },
+        { word: "guide", type: "(v)", mean: "hướng dẫn", ex: "The teacher will _______ you through the final test.", trans: "Giáo viên sẽ hướng dẫn em làm bài kiểm tra.", note: "Chỉ dẫn cách làm." },
+        { word: "hand in", type: "(v)", mean: "nộp bài", ex: "You must _______ your project on Friday afternoon.", trans: "Em phải nộp bài dự án vào thứ Sáu.", note: "Nộp bài cho giáo viên." },
+        { word: "immigrants", type: "(n-plural)", mean: "người nhập cư", ex: "Many _______ live in this big city to find jobs.", trans: "Nhiều người nhập cư sống ở thành phố lớn này.", note: "Danh từ số nhiều." },
+        { word: "lyrics", type: "(n)", mean: "lời bài hát", ex: "I love the _______ of this song; they are meaningful.", trans: "Tôi thích lời bài hát này.", note: "Thường dùng số nhiều." },
+        { word: "manage time", type: "(v)", mean: "quản lý thời gian", ex: "You should _______ for your revision effectively.", trans: "Em nên quản lý thời gian để ôn tập.", note: "Sắp xếp thời gian hợp lý." },
+        { word: "means of communication", type: "(n)", mean: "phương tiện giao tiếp", ex: "Email is a fast _______ in modern business.", trans: "Email là phương tiện giao tiếp nhanh chóng.", note: "Công cụ trao đổi thông tin." },
+        { word: "mother tongue", type: "(n)", mean: "tiếng mẹ đẻ", ex: "Vietnamese is my _______, but I learn English too.", trans: "Tiếng Việt là tiếng mẹ đẻ của tôi.", note: "Ngôn ngữ học từ khi sinh ra." },
+        { word: "multilingual", type: "(adj)", mean: "đa ngôn ngữ", ex: "London is a _______ city with many languages spoken.", trans: "London là thành phố đa ngôn ngữ.", note: "Sử dụng nhiều ngôn ngữ." },
+        { word: "non-native", type: "(adj)", mean: "không phải bản ngữ", ex: "He is a _______ speaker of English but very fluent.", trans: "Anh ấy không phải người bản ngữ tiếng Anh.", note: "Người học tiếng Anh như NN2." },
+        { word: "official language", type: "(n)", mean: "ngôn ngữ chính thức", ex: "English is an _______ in India and Singapore.", trans: "Tiếng Anh là ngôn ngữ chính thức tại Ấn Độ.", note: "Được nhà nước công nhận." },
+        { word: "optional", type: "(adj)", mean: "tự chọn", ex: "The extra class is _______ for all students.", trans: "Lớp học thêm này là tự chọn.", note: "Đồng nghĩa: voluntary." },
+        { word: "originate", type: "(v)", mean: "nguồn gốc từ", ex: "Many English words _______ from Latin and Greek.", trans: "Nhiều từ tiếng Anh có nguồn gốc từ tiếng Latin.", note: "Bắt đầu từ đâu đó." },
+        { word: "plays a vital role", type: "(v-phrase)", mean: "đóng vai trò quan trọng", ex: "English _______ in international business.", trans: "Tiếng Anh đóng vai trò quan trọng trong kinh doanh.", note: "Chia ngôi thứ 3 số ít." },
+        { word: "plenty of", type: "(phrase)", mean: "nhiều", ex: "There are _______ books in the library to borrow.", trans: "Có nhiều sách trong thư viện.", note: "Đồng nghĩa: a lot of." },
+        { word: "proficient", type: "(adj)", mean: "thành thạo", ex: "She is _______ in using computers for her work.", trans: "Cô ấy thành thạo sử dụng máy tính.", note: "Giỏi và điêu luyện." },
+        { word: "primary language", type: "(n)", mean: "ngôn ngữ chính", ex: "English is the _______ of the film we watched.", trans: "Tiếng Anh là ngôn ngữ chính của bộ phim.", note: "Ngôn ngữ quan trọng nhất." },
+        { word: "regional", type: "(adj)", mean: "vùng miền", ex: "People in the UK have different _______ accents.", trans: "Người dân ở Anh có giọng vùng miền khác nhau.", note: "Thuộc một khu vực cụ thể." },
+        { word: "revision", type: "(n)", mean: "ôn tập", ex: "Do your _______ before the final exam starts.", trans: "Hãy ôn tập trước khi kỳ thi bắt đầu.", note: "Xem lại bài học." },
+        { word: "soundtrack", type: "(n)", mean: "nhạc phim", ex: "The _______ of the movie is amazing and popular.", trans: "Nhạc phim này rất tuyệt vời.", note: "Âm nhạc trong phim." },
+        { word: "spread", type: "(v-pp)", mean: "lan rộng", ex: "English has _______ all over the world.", trans: "Tiếng Anh đã lan rộng khắp thế giới.", note: "Hiện tại hoàn thành (has spread)." },
+        { word: "subtitles", type: "(n-plural)", mean: "phụ đề", ex: "I watch foreign films with _______ to understand.", trans: "Tôi xem phim nước ngoài có phụ đề.", note: "Dòng chữ dịch lời thoại." },
+        { word: "syllabus", type: "(n)", mean: "chương trình học", ex: "The _______ covers all important topics of the year.", trans: "Chương trình học bao gồm các chủ đề quan trọng.", note: "Đề cương khóa học." },
+        { word: "thorough", type: "(adj)", mean: "kỹ lưỡng", ex: "You need a _______ understanding of the rules.", trans: "Em cần hiểu biết kỹ lưỡng về các quy tắc.", note: "Cẩn thận, chi tiết." },
+        { word: "voluntary", type: "(adj)", mean: "tự nguyện", ex: "Joining the environment club is _______.", trans: "Tham gia câu lạc bộ là tự nguyện.", note: "Không ép buộc." },
+        { word: "widen", type: "(v)", mean: "mở rộng", ex: "Reading helps _______ your knowledge of the world.", trans: "Đọc sách giúp mở rộng kiến thức.", note: "Làm cho rộng ra." },
+        { word: "worsen", type: "(v)", mean: "làm tồi tệ", ex: "Smoking will _______ your health over time.", trans: "Hút thuốc sẽ làm tồi tệ sức khỏe của em.", note: "Trở nên xấu đi." }
+    ];
+
+    let questions = [...vocabData].sort(() => Math.random() - 0.5);
+    let failedQs = [];
+    let missedTracker = {};
+    let correctCount = 0;
+    let redoCount = 0;
+    let streak = 0;
+    let totalDone = 0;
+    let currentIdx = 0;
+    let currentQ = null;
+    let timer;
+
+    function loadQuestion() {
+        resetUI();
+        
+        // Spaced Repetition Logic
+        if (streak > 0 && streak % 5 === 0 && failedQs.length > 0) {
+            currentQ = failedQs.shift();
+            redoCount++;
+            document.getElementById("redo-val").innerText = redoCount;
+        } else {
+            if (currentIdx >= questions.length) {
+                if(failedQs.length > 0) {
+                    currentQ = failedQs.shift();
+                    redoCount++;
+                    document.getElementById("redo-val").innerText = redoCount;
+                } else {
+                    showFinalStats();
+                    return;
+                }
+            } else {
+                currentQ = questions[currentIdx];
+                currentIdx++;
+            }
+        }
+
+        totalDone++;
+        document.getElementById("current-count").innerText = currentIdx;
+        document.getElementById("question-area").innerHTML = currentQ.ex.replace("_______", "<span>_______</span>");
+
+        let opts = [currentQ.word];
+        while(opts.length < 4) {
+            let rand = vocabData[Math.floor(Math.random()*vocabData.length)].word;
+            if(!opts.includes(rand)) opts.push(rand);
+        }
+        opts.sort(() => Math.random() - 0.5);
+
+        const optionsDiv = document.getElementById("options");
+        opts.forEach(o => {
+            const btn = document.createElement("button");
+            btn.className = "option-btn";
+            btn.innerText = o;
+            btn.onclick = () => checkAnswer(btn, o);
+            optionsDiv.appendChild(btn);
+        });
+
+        startTimer();
+    }
+
+    function resetUI() {
+        clearInterval(timer);
+        document.getElementById("progress-bar").style.width = "100%";
+        document.getElementById("options").innerHTML = "";
+        document.getElementById("hai-msg").innerText = "";
+        document.getElementById("explanation-box").style.display = "none";
+        document.getElementById("next-btn").style.display = "none";
+    }
+
+    function startTimer() {
+        let timeLeft = 30;
+        timer = setInterval(() => {
+            timeLeft -= 0.1;
+            document.getElementById("progress-bar").style.width = (timeLeft/30*100) + "%";
+            if(timeLeft <= 0) {
+                clearInterval(timer);
+                checkAnswer(null, "");
+            }
+        }, 100);
+    }
+
+    function checkAnswer(btn, selected) {
+        clearInterval(timer);
+        document.querySelectorAll(".option-btn").forEach(b => b.disabled = true);
+        const isCorrect = (selected === currentQ.word);
+        const msg = document.getElementById("hai-msg");
+
+        if(isCorrect) {
+            if(btn) btn.classList.add("correct");
+            msg.innerText = "🥰 Chị Hải khen! Em làm rất tốt!";
+            msg.style.color = "var(--primary)";
+            correctCount++;
+            streak++;
+        } else {
+            if(btn) btn.classList.add("wrong");
+            document.querySelectorAll(".option-btn").forEach(b => {
+                if(b.innerText === currentQ.word) b.classList.add("correct");
+            });
+            msg.innerText = "😢 Đừng nản nhé, xem giải thích để nhớ hơn!";
+            msg.style.color = "#e56b6f";
+            streak = 0;
+            failedQs.push(currentQ);
+            missedTracker[currentQ.word] = (missedTracker[currentQ.word] || 0) + 1;
+        }
+
+        const exp = document.getElementById("explanation-box");
+        exp.innerHTML = `
+            <p>🌟 <b>Đáp án:</b> ${currentQ.word} ${currentQ.type}</p>
+            <p>📝 <b>Nghĩa:</b> ${currentQ.mean}</p>
+            <p>💡 <b>Ghi chú:</b> ${currentQ.note}</p>
+            <p style="color:#666; font-style:italic">🇻🇳 <b>Dịch ví dụ:</b> ${currentQ.trans}</p>
+        `;
+        exp.style.display = "block";
+        document.getElementById("next-btn").style.display = "block";
+    }
+
+    function showFinalStats() {
+        document.getElementById("quiz-ui").style.display = "none";
+        document.getElementById("stats-ui").style.display = "block";
+        const sorted = Object.entries(missedTracker).sort((a,b) => b[1] - a[1]);
+        
+        let blacklist = "";
+        if(sorted.length > 0) {
+            blacklist = `<p>⚠️ <b>Danh sách từ cần ôn lại (Blacklist):</b></p><ul class="review-list">`;
+            sorted.forEach(([w, c]) => blacklist += `<li>${w} (sai ${c} lần)</li>`);
+            blacklist += `</ul>`;
+        } else {
+            blacklist = `<p style="font-weight:700; color:var(--primary)">Tuyệt vời! Em không sai câu nào. Chị Hải rất tự hào!</p>`;
+        }
+
+        document.getElementById("stats-content").innerHTML = `
+            <p>✅ Tổng số câu đúng: <b>${correctCount}/45</b></p>
+            <p>🔄 Số lượt đã làm lại: <b>${redoCount}</b></p>
+            <hr style="border:0; border-top:1px solid #eee; margin:20px 0;">
+            ${blacklist}
+        `;
+    }
+
+    document.getElementById("next-btn").onclick = loadQuestion;
+    loadQuestion();
+</script>
+</body>
+</html>
